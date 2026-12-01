@@ -19,20 +19,25 @@ import com.eventease.entity.Booking;
 import com.eventease.entity.BookingStatus;
 import com.eventease.exception.ResourceNotFoundException;
 import com.eventease.repository.BookingRepository;
+import org.springframework.transaction.annotation.Transactional;
+import com.eventease.dto.BookingConfirmationResponseDto;
+import com.eventease.dto.TicketIssueResponseDto;
 
 @Service
 public class BookingServiceImpl {
 
     private final RestClient.Builder restClientBuilder;
     private final BookingRepository bookingRepository;
+    private final TicketServiceImpl ticketService;
 
     public BookingServiceImpl(
             @Qualifier("loadBalancedRestClientBuilder")
             RestClient.Builder restClientBuilder,
-            BookingRepository bookingRepository) {
+            BookingRepository bookingRepository, TicketServiceImpl ticketService) {
 
         this.restClientBuilder = restClientBuilder;
         this.bookingRepository = bookingRepository;
+        this.ticketService = ticketService;
     }
 
     // Get Event Details from Event Service
@@ -175,31 +180,39 @@ public class BookingServiceImpl {
     }
 
 
-    // Confirm Booking after successful payment
-    public BookingResponseDto confirmBooking(Long id) {
 
+    @Transactional
+    public BookingConfirmationResponseDto confirmBooking(Long id) {
+
+        // 1. Find booking
         Booking booking = bookingRepository.findById(id)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
                                 "Booking not found with ID: " + id));
 
-        // Validate booking status
+        // 2. Validate booking status
         if (booking.getStatus() != BookingStatus.PENDING_PAYMENT) {
-
             throw new IllegalArgumentException(
                     "Only pending payment bookings can be confirmed.");
         }
 
-        // Update booking status
+        // 3. Confirm booking
         booking.setStatus(BookingStatus.CONFIRMED);
-
-        // Set confirmation time
         booking.setConfirmedAt(LocalDateTime.now());
 
-        // Save updated booking
         Booking updatedBooking = bookingRepository.save(booking);
 
-        return convertToResponse(updatedBooking);
-    }
+        // 4. Generate ticket automatically
+        TicketIssueResponseDto ticket =
+                ticketService.generateTicket(updatedBooking);
 
+        // 5. Prepare confirmation response
+        BookingConfirmationResponseDto response =
+                new BookingConfirmationResponseDto();
+
+        response.setBooking(convertToResponse(updatedBooking));
+        response.setTicket(ticket);
+
+        return response;
+    }
 }

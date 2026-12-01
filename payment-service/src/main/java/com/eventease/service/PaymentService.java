@@ -7,4 +7,5 @@ public interface PaymentService {
 
     PaymentResponseDto createPayment(PaymentRequestDto request);
     PaymentResponseDto simulatePaymentSuccess(Long paymentId);
+    PaymentResponseDto simulatePaymentFailure(Long paymentId);
 }

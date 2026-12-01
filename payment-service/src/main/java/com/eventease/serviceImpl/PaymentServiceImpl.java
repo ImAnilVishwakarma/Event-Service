@@ -3,6 +3,7 @@ package com.eventease.serviceImpl;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+import com.eventease.dto.BookingConfirmationResponseDto;
 import com.eventease.exception.ResourceNotFoundException;
 import com.eventease.provider.PaymentProvider;
 import com.eventease.provider.ProviderOrderResponse;
@@ -170,7 +171,7 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     public PaymentResponseDto simulatePaymentSuccess(Long paymentId) {
 
-        // 1. Find payment by ID
+        // 1. Find payment
         Payment payment = paymentRepository.findById(paymentId)
                 .orElseThrow(() ->
                         new ResourceNotFoundException(
@@ -182,22 +183,30 @@ public class PaymentServiceImpl implements PaymentService {
                     "Only CREATED payments can be marked as SUCCESS.");
         }
 
-        // 3. Confirm booking through Booking Service
+        // 3. Confirm booking and receive ticket details
+        BookingConfirmationResponseDto confirmationResponse;
+
         try {
 
-            restClientBuilder.build()
+            confirmationResponse = restClientBuilder.build()
                     .put()
                     .uri(
                             "http://BOOKING-SERVICE/api/bookings/{id}/confirm",
                             payment.getBookingId()
                     )
                     .retrieve()
-                    .toBodilessEntity();
+                    .body(BookingConfirmationResponseDto.class);
 
         } catch (HttpClientErrorException.NotFound ex) {
 
             throw new ResourceNotFoundException(
                     "Booking not found with ID: " + payment.getBookingId());
+        }
+
+        if (confirmationResponse == null
+                || confirmationResponse.getTicket() == null) {
+            throw new IllegalStateException(
+                    "Booking confirmed but ticket response was not received.");
         }
 
         // 4. Update payment details
@@ -212,7 +221,36 @@ public class PaymentServiceImpl implements PaymentService {
         // 5. Save payment
         Payment updatedPayment = paymentRepository.save(payment);
 
-        // 6. Return response
+        // 6. Prepare payment response
+        PaymentResponseDto response = convertToResponse(updatedPayment);
+
+        // 7. Attach booking and ticket details
+        response.setBookingConfirmation(confirmationResponse);
+
+        return response;
+    }
+
+
+    @Override
+    public PaymentResponseDto simulatePaymentFailure(Long paymentId) {
+
+        Payment payment = paymentRepository.findById(paymentId)
+                .orElseThrow(() ->
+                        new ResourceNotFoundException(
+                                "Payment not found with ID: " + paymentId));
+
+        if (payment.getStatus() != PaymentStatus.CREATED) {
+            throw new IllegalArgumentException(
+                    "Only CREATED payments can be marked as FAILED.");
+        }
+
+        payment.setStatus(PaymentStatus.FAILED);
+
+        payment.setFailureReason(
+                "Mock payment failed for testing.");
+
+        Payment updatedPayment = paymentRepository.save(payment);
+
         return convertToResponse(updatedPayment);
     }
 

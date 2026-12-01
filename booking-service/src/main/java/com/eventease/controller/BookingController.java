@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import com.eventease.dto.BookingRequestDto;
 import com.eventease.dto.BookingResponseDto;
 import com.eventease.serviceImpl.BookingServiceImpl;
+import com.eventease.dto.BookingConfirmationResponseDto;
 
 @RestController
 @RequestMapping("/api/bookings")

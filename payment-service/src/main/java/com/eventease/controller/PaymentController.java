@@ -41,4 +41,17 @@ public class PaymentController {
         return ResponseEntity.ok(response);
     }
 
+
+    // Mock Payment Failure
+    @PutMapping("/{paymentId}/failure")
+    public ResponseEntity<PaymentResponseDto> simulatePaymentFailure(
+            @PathVariable Long paymentId) {
+
+        PaymentResponseDto response =
+                paymentService.simulatePaymentFailure(paymentId);
+
+        return ResponseEntity.ok(response);
+    }
+
+
 }
