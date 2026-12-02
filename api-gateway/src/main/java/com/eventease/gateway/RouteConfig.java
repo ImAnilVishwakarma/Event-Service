@@ -1,3 +1,4 @@
+
 package com.eventease.gateway;
 
 import org.springframework.cloud.gateway.route.RouteLocator;
@@ -25,6 +26,10 @@ public class RouteConfig {
                         .path("/api/payments/**")
                         .uri("lb://PAYMENT-SERVICE"))
 
+                // Ticket Service Route
+                .route("ticket-service", r -> r
+                        .path("/api/tickets/**")
+                        .uri("lb://BOOKING-SERVICE"))
 
                 .build();
     }

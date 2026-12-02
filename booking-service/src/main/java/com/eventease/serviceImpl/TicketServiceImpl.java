@@ -102,4 +102,19 @@ public class TicketServiceImpl {
                     "SHA-256 algorithm is not available.", ex);
         }
     }
+
+    public boolean isValidQrToken(String qrToken) {
+
+        if (qrToken == null || qrToken.isBlank()) {
+            return false;
+        }
+
+        // Generate SHA-256 hash from original QR token
+        String qrTokenHash = generateSha256Hash(qrToken);
+
+        // Check whether hash exists in database
+        return ticketRepository
+                .findByQrTokenHash(qrTokenHash)
+                .isPresent();
+    }
 }
