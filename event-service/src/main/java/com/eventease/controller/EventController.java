@@ -42,7 +42,7 @@ public class EventController {
     }
 
     // Get Event By ID
-    @GetMapping("/{id}")
+    @GetMapping("/{id:\\\\d+}")
     public ResponseEntity<EventResponseDto> getEventById(
             @PathVariable Long id) {
 
@@ -70,5 +70,15 @@ public class EventController {
         eventService.deleteEvent(id);
 
         return ResponseEntity.ok("Event cancelled successfully");
+    }
+    @GetMapping("/active")
+    public ResponseEntity<List<EventResponseDto>> getActiveEvents() {
+
+        List<EventResponseDto> activeEvents = eventService.getAllEvents()
+                .stream()
+                .filter(event -> "ACTIVE".equalsIgnoreCase(event.getStatus()))
+                .toList();
+
+        return ResponseEntity.ok(activeEvents);
     }
 }

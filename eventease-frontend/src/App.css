@@ -181,4 +181,23 @@
     right: 0;
     border-right-color: var(--border);
   }
+  .events-message {
+    padding: 45px 20px;
+    text-align: center;
+    color: #aaa5b8;
+    border: 1px solid #292733;
+    border-radius: 12px;
+    background: #13121a;
+  }
+
+  .event-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+
+  .book-button:disabled {
+    background: #45424f;
+    cursor: not-allowed;
+  }
 }

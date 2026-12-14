@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
-
+import org.springframework.cloud.client.circuitbreaker.CircuitBreakerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.cloud.client.loadbalancer.LoadBalanced;
 import org.springframework.context.annotation.Bean;
@@ -29,33 +29,41 @@ public class BookingServiceImpl {
     private final RestClient.Builder restClientBuilder;
     private final BookingRepository bookingRepository;
     private final TicketServiceImpl ticketService;
+    private final CircuitBreakerFactory<?, ?> circuitBreakerFactory;
 
     public BookingServiceImpl(
             @Qualifier("loadBalancedRestClientBuilder")
             RestClient.Builder restClientBuilder,
-            BookingRepository bookingRepository, TicketServiceImpl ticketService) {
+            BookingRepository bookingRepository, TicketServiceImpl ticketService, CircuitBreakerFactory<?, ?> circuitBreakerFactory) {
 
         this.restClientBuilder = restClientBuilder;
         this.bookingRepository = bookingRepository;
         this.ticketService = ticketService;
+        this.circuitBreakerFactory = circuitBreakerFactory;
     }
 
     // Get Event Details from Event Service
-    // Get Event Details from Event Service
     public EventResponseDto getEventById(Long eventId) {
 
-        try {
-            return restClientBuilder.build()
-                    .get()
-                    .uri("http://EVENT-SERVICE/api/events/{id}", eventId)
-                    .retrieve()
-                    .body(EventResponseDto.class);
+        return circuitBreakerFactory.create("eventService")
+                .run(
+                        () -> restClientBuilder.build()
+                                .get()
+                                .uri("http://EVENT-SERVICE/api/events/{id}", eventId)
+                                .retrieve()
+                                .body(EventResponseDto.class),
 
-        } catch (HttpClientErrorException.NotFound ex) {
+                        ex -> {
+                            if (ex instanceof HttpClientErrorException.NotFound) {
+                                throw new ResourceNotFoundException(
+                                        "Event not found with ID: " + eventId);
+                            }
 
-            throw new ResourceNotFoundException(
-                    "Event not found with ID: " + eventId);
-        }
+                            throw new IllegalStateException(
+                                    "Event service is temporarily unavailable. Please try again later.",
+                                    ex);
+                        }
+                );
     }
 
 
