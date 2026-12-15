@@ -78,7 +78,6 @@ public class EventController {
                 .stream()
                 .filter(event -> "ACTIVE".equalsIgnoreCase(event.getStatus()))
                 .toList();
-
         return ResponseEntity.ok(activeEvents);
     }
 }
