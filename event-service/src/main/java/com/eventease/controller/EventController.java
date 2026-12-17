@@ -42,7 +42,17 @@ public class EventController {
     }
 
     // Get Event By ID
-    @GetMapping("/{id:\\\\d+}")
+    /*@GetMapping("/{id:\\\\d+}")
+    public ResponseEntity<EventResponseDto> getEventById(
+            @PathVariable Long id) {
+
+        EventResponseDto response = eventService.getEventById(id);
+
+        return ResponseEntity.ok(response);
+    }*/
+
+    // Get Event By ID
+    @GetMapping("/{id}")
     public ResponseEntity<EventResponseDto> getEventById(
             @PathVariable Long id) {
 
